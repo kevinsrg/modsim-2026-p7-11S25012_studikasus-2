@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Puisi Generator</title>
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        :root {
+            --bg:       #0f1117;
+            --surface:  #1a1d27;
+            --card:     #22263a;
+            --primary:  #a855f7;
+            --phover:   #9333ea;
+            --accent:   #f472b6;
+            --text:     #e2e8f0;
+            --muted:    #8892a4;
+            --border:   #2e3347;
+            --radius:   12px;
+            --shadow:   0 4px 24px rgba(0,0,0,.4);
+        }
+
+        body {
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 2rem 1rem;
+        }
+
+        header { text-align: center; margin-bottom: 2.5rem; }
+        header h1 {
+            font-size: 2rem; font-weight: 700;
+            background: linear-gradient(135deg, var(--primary), var(--accent));
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        header p { color: var(--muted); margin-top: .5rem; font-size: .9rem; }
+
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 1.75rem;
+            width: 100%; max-width: 640px;
+            box-shadow: var(--shadow);
+            margin-bottom: 1.5rem;
+        }
+        .card h2 {
+            font-size: .8rem; font-weight: 600;
+            color: var(--muted); text-transform: uppercase;
+            letter-spacing: .08em; margin-bottom: 1.25rem;
+        }
+
+        .form-group { margin-bottom: 1rem; }
+        label { display: block; font-size: .875rem; color: var(--muted); margin-bottom: .4rem; }
+
+        input, select {
+            width: 100%; background: var(--card);
+            border: 1px solid var(--border); border-radius: 8px;
+            padding: .65rem .9rem; color: var(--text);
+            font-size: .95rem; outline: none; transition: border-color .2s;
+        }
+        input:focus, select:focus { border-color: var(--primary); }
+        select option { background: var(--card); }
+
+        /* Mood pills */
+        .mood-pills { display: flex; flex-wrap: wrap; gap: .5rem; }
+        .mood-pill {
+            padding: .4rem 1rem; border-radius: 999px;
+            border: 1.5px solid var(--border); background: var(--card);
+            color: var(--muted); font-size: .875rem;
+            cursor: pointer; transition: all .2s; user-select: none;
+        }
+        .mood-pill:hover { border-color: var(--primary); color: var(--text); }
+        .mood-pill.active {
+            border-color: var(--primary);
+            background: rgba(168,85,247,.15);
+            color: var(--primary); font-weight: 600;
+        }
+
+        /* Buttons */
+        .btn {
+            width: 100%; background: var(--primary); color: #fff;
+            border: none; border-radius: 8px; padding: .75rem;
+            font-size: .95rem; font-weight: 600; cursor: pointer;
+            transition: background .2s, transform .1s; margin-top: .5rem;
+        }
+        .btn:hover { background: var(--phover); }
+        .btn:active { transform: scale(.98); }
+        .btn:disabled { opacity: .6; cursor: not-allowed; }
+        .btn-sm { width: auto; padding: .35rem .85rem; font-size: .8rem; margin: 0; }
+
+        /* Status */
+        #status { font-size: .85rem; margin-top: .6rem; min-height: 1.2rem; text-align: center; }
+        .status-loading { color: var(--accent); }
+        .status-error   { color: #f87171; }
+        .status-success { color: #4ade80; }
+
+        /* Poem card */
+        .poem-card {
+            background: var(--card); border: 1px solid var(--border);
+            border-radius: var(--radius); padding: 1.5rem 2rem;
+            position: relative;
+        }
+        .poem-card::before {
+            content: '"'; position: absolute; top: -.5rem; left: 1.2rem;
+            font-size: 4rem; color: var(--primary); opacity: .25;
+            line-height: 1; font-family: Georgia, serif;
+        }
+        .poem-title { font-size: 1.1rem; font-weight: 700; color: var(--accent); margin-bottom: 1rem; margin-top: .5rem; }
+        .poem-content { font-size: .95rem; line-height: 1.9; white-space: pre-wrap; font-style: italic; }
+        .poem-meta { margin-top: 1rem; font-size: .8rem; color: var(--muted); display: flex; gap: 1rem; flex-wrap: wrap; }
+
+        /* Badge */
+        .badge { display: inline-block; background: var(--primary); color: #fff; font-size: .7rem; padding: .15rem .5rem; border-radius: 999px; font-weight: 600; }
+        .badge-mood { font-size: .75rem; padding: .2rem .6rem; border-radius: 999px; font-weight: 600; display: inline-block; }
+        .mood-bahagia  { background: rgba(250,204,21,.2);  color: #fbbf24; }
+        .mood-sedih    { background: rgba(96,165,250,.2);  color: #60a5fa; }
+        .mood-galau    { background: rgba(129,140,248,.2); color: #818cf8; }
+        .mood-semangat { background: rgba(52,211,153,.2);  color: #34d399; }
+
+        /* History table */
+        .history-table { width: 100%; border-collapse: collapse; font-size: .875rem; }
+        .history-table th { text-align: left; padding: .5rem .75rem; color: var(--muted); border-bottom: 1px solid var(--border); font-weight: 500; }
+        .history-table td { padding: .6rem .75rem; border-bottom: 1px solid var(--border); vertical-align: top; }
+        .history-table tr:last-child td { border-bottom: none; }
+        .history-table tbody tr:hover td { background: rgba(168,85,247,.06); cursor: pointer; }
+
+        /* Modal */
+        .modal-overlay {
+            display: none; position: fixed; inset: 0;
+            background: rgba(0,0,0,.75); z-index: 100;
+            align-items: center; justify-content: center; padding: 1rem;
+        }
+        .modal-overlay.active { display: flex; }
+        .modal {
+            background: var(--surface); border: 1px solid var(--border);
+            border-radius: var(--radius); padding: 2rem;
+            max-width: 560px; width: 100%; max-height: 90vh;
+            overflow-y: auto; box-shadow: var(--shadow);
+            animation: fadeIn .2s ease;
+        }
+        .modal-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1.25rem; }
+        .modal-close { background: none; border: none; color: var(--muted); font-size: 1.5rem; cursor: pointer; padding: 0; line-height: 1; width: auto; margin: 0; }
+        .modal-close:hover { color: var(--text); }
+
+        .empty-state { text-align: center; color: var(--muted); padding: 2rem 0; font-size: .9rem; }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+        .fade-in { animation: fadeIn .35s ease; }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>🌸 Puisi Generator</h1>
+        <p>Studi Kasus 2 · Powered by OpenRouter</p>
+    </header>
+
+    <!-- FORM -->
+    <div class="card">
+        <h2>Generate Puisi Baru</h2>
+
+        <div class="form-group">
+            <label for="theme">Tema Puisi</label>
+            <input type="text" id="theme" placeholder="contoh: alam, cinta, kerinduan, persahabatan..." />
+        </div>
+
+        <div class="form-group">
+            <label>Suasana Hati</label>
+            <div class="mood-pills">
+                <div class="mood-pill" data-mood="bahagia"  onclick="selectMood(this)">😊 Bahagia</div>
+                <div class="mood-pill" data-mood="sedih"    onclick="selectMood(this)">😢 Sedih</div>
+                <div class="mood-pill" data-mood="galau"    onclick="selectMood(this)">😔 Galau</div>
+                <div class="mood-pill" data-mood="semangat" onclick="selectMood(this)">💪 Semangat</div>
+            </div>
+            <input type="hidden" id="mood" />
+        </div>
+
+        <div class="form-group">
+            <label for="stanza_count">Jumlah Bait (1–10)</label>
+            <input type="number" id="stanza_count" min="1" max="10" value="3" />
+        </div>
+
+        <button class="btn" id="btn-generate" onclick="handleGenerate()">✨ Generate Puisi</button>
+        <div id="status"></div>
+    </div>
+
+    <!-- HASIL -->
+    <div class="card fade-in" id="result-card" style="display:none;">
+        <h2>Hasil Generate</h2>
+        <div id="result-poem"></div>
+    </div>
+
+    <!-- RIWAYAT -->
+    <div class="card">
+        <h2 style="display:flex; justify-content:space-between; align-items:center;">
+            <span>Riwayat Tersimpan <span class="badge" id="history-count">0</span></span>
+            <button class="btn btn-sm" onclick="loadHistory()">↻ Refresh</button>
+        </h2>
+        <div id="history-container">
+            <div class="empty-state">Klik Refresh untuk memuat riwayat.</div>
+        </div>
+    </div>
+
+    <!-- MODAL DETAIL -->
+    <div class="modal-overlay" id="modal-overlay" onclick="closeModalOutside(event)">
+        <div class="modal">
+            <div class="modal-header">
+                <div id="modal-title" style="font-size:1.1rem; font-weight:700; color:var(--accent);"></div>
+                <button class="modal-close" onclick="closeModal()">×</button>
+            </div>
+            <div id="modal-body"></div>
+        </div>
+    </div>
+
+    <script>
+        const BASE_URL = "";
+        let selectedMood = "";
+
+        function selectMood(el) {
+            document.querySelectorAll(".mood-pill").forEach(p => p.classList.remove("active"));
+            el.classList.add("active");
+            selectedMood = el.dataset.mood;
+        }
+
+        function setStatus(msg, type = "") {
+            const el = document.getElementById("status");
+            el.textContent = msg;
+            el.className = type ? `status-${type}` : "";
+        }
+
+        function moodBadge(mood) {
+            const e = { bahagia:"😊", sedih:"😢", galau:"😔", semangat:"💪" };
+            return `<span class="badge-mood mood-${mood}">${e[mood]||""} ${mood}</span>`;
+        }
+
+        function renderPoem(p) {
+            const req = p.request || {};
+            return `
+            <div class="poem-card">
+                <div class="poem-title">${esc(p.title)}</div>
+                <div class="poem-content">${esc(p.content)}</div>
+                <div class="poem-meta">
+                    <span>🆔 ID: ${p.id}</span>
+                    <span>📅 ${fmtDate(p.created_at)}</span>
+                    ${req.mood    ? `<span>${moodBadge(req.mood)}</span>` : ""}
+                    ${req.theme   ? `<span>🎯 ${esc(req.theme)}</span>` : ""}
+                    ${req.stanza_count ? `<span>📝 ${req.stanza_count} bait</span>` : ""}
+                </div>
+            </div>`;
+        }
+
+        async function handleGenerate() {
+            const theme        = document.getElementById("theme").value.trim();
+            const mood         = selectedMood;
+            const stanza_count = parseInt(document.getElementById("stanza_count").value);
+            const btn          = document.getElementById("btn-generate");
+
+            if (!theme)                               return setStatus("⚠️ Tema tidak boleh kosong.", "error");
+            if (!mood)                                return setStatus("⚠️ Pilih suasana hati terlebih dahulu.", "error");
+            if (!stanza_count || stanza_count < 1 || stanza_count > 10)
+                                                      return setStatus("⚠️ Jumlah bait harus antara 1–10.", "error");
+
+            btn.disabled = true;
+            setStatus("⏳ Sedang membuat puisi...", "loading");
+            document.getElementById("result-card").style.display = "none";
+
+            try {
+                const res = await fetch(`${BASE_URL}/poems/generate`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ theme, mood, stanza_count })
+                });
+
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.error || "Request gagal");
+
+                document.getElementById("result-poem").innerHTML = renderPoem(data);
+                document.getElementById("result-card").style.display = "block";
+                setStatus("✅ Puisi berhasil dibuat!", "success");
+                loadHistory();
+
+            } catch (err) {
+                setStatus(`❌ ${err.message}`, "error");
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        async function loadHistory() {
+            const container = document.getElementById("history-container");
+            container.innerHTML = `<div class="empty-state">Memuat...</div>`;
+
+            try {
+                const res  = await fetch(`${BASE_URL}/poems?page=1&per_page=20`);
+                const data = await res.json();
+
+                document.getElementById("history-count").textContent = data.total ?? 0;
+
+                if (!data.data || data.data.length === 0) {
+                    container.innerHTML = `<div class="empty-state">Belum ada puisi tersimpan.</div>`;
+                    return;
+                }
+
+                const table = document.createElement("table");
+                table.className = "history-table";
+                table.innerHTML = `
+                    <thead><tr><th>#</th><th>Judul</th><th>Tanggal</th></tr></thead>
+                    <tbody>
+                        ${data.data.map(p => `
+                            <tr onclick="showDetail(${p.id})">
+                                <td>${p.id}</td>
+                                <td>${esc(p.title)}</td>
+                                <td>${fmtDate(p.created_at)}</td>
+                            </tr>`).join("")}
+                    </tbody>`;
+
+                container.innerHTML = "";
+                container.appendChild(table);
+
+            } catch (err) {
+                container.innerHTML = `<div class="empty-state" style="color:#f87171;">Gagal memuat: ${err.message}</div>`;
+            }
+        }
+
+        async function showDetail(id) {
+            document.getElementById("modal-title").textContent = "Memuat...";
+            document.getElementById("modal-body").innerHTML = "";
+            document.getElementById("modal-overlay").classList.add("active");
+
+            try {
+                const res  = await fetch(`${BASE_URL}/poems/${id}`);
+                if (!res.ok) throw new Error("Puisi tidak ditemukan");
+                const poem = await res.json();
+                document.getElementById("modal-title").textContent = poem.title;
+                document.getElementById("modal-body").innerHTML = renderPoem(poem);
+            } catch (err) {
+                document.getElementById("modal-body").innerHTML =
+                    `<div class="empty-state" style="color:#f87171;">${err.message}</div>`;
+            }
+        }
+
+        function closeModal() { document.getElementById("modal-overlay").classList.remove("active"); }
+        function closeModalOutside(e) { if (e.target === document.getElementById("modal-overlay")) closeModal(); }
+
+        function esc(s) {
+            return String(s||"")
+                .replace(/&/g,"&amp;").replace(/</g,"&lt;")
+                .replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+        }
+        function fmtDate(iso) {
+            return new Date(iso).toLocaleDateString("id-ID", { day:"2-digit", month:"short", year:"numeric" });
+        }
+    </script>
+</body>
+</html>
